@@ -138,4 +138,40 @@ describe("auth and station fuel", () => {
     expect(events.length).toBeGreaterThan(0);
     expect(events[0].newLiters).toBe(500);
   });
+  it("отклоняет переполнение и не записывает событие", async () => {
+    const login = await request(app).post("/api/v1/auth/login").send({
+      email: "ADMIN@GAZPROM.RU", password: "admin123",
+    });
+    const before = await prisma.fuelEvent.count({ where: { stationFuelId: fuelId } });
+    const fuel = await prisma.stationFuel.findUnique({ where: { id: fuelId } });
+    const res = await request(app).patch(`/api/v1/station-fuels/${fuelId}`)
+      .set("Authorization", `Bearer ${login.body.token}`)
+      .send({ currentLiters: fuel.capacityLiters + 1 });
+    expect(res.status).toBe(400);
+    expect(await prisma.fuelEvent.count({ where: { stationFuelId: fuelId } })).toBe(before);
+  });
+
+  it("инвалидирует список после обновления и скрывает служебный комментарий", async () => {
+    const login = await request(app).post("/api/v1/auth/login").send({
+      email: "admin@gazprom.ru", password: "admin123",
+    });
+    const list = await request(app).get("/api/v1/stations");
+    expect(list.headers.etag).toBeDefined();
+    const cached = await request(app).get("/api/v1/stations").set("If-None-Match", list.headers.etag);
+    expect(cached.status).toBe(304);
+    const updated = await request(app).patch(`/api/v1/station-fuels/${fuelId}`)
+      .set("Authorization", `Bearer ${login.body.token}`).send({ currentLiters: 234 });
+    expect(updated.status).toBe(200);
+    const fresh = await request(app).get("/api/v1/stations").set("If-None-Match", list.headers.etag);
+    expect(fresh.status).toBe(200);
+    expect(fresh.body.flatMap((station) => station.fuels).find((fuel) => fuel.id === fuelId).currentLiters).toBe(234);
+    const events = await request(app).get(`/api/v1/station-fuels/${fuelId}/events`);
+    expect(events.body[0].comment).toBeUndefined();
+  });
+
+  it("отклоняет недопустимые координаты до обращения к Яндексу", async () => {
+    const res = await request(app).post("/api/v1/maps/route").send({ from: [91, 37], to: [55, 37] });
+    expect(res.status).toBe(400);
+  });
+
 });

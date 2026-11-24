@@ -2,8 +2,7 @@ export default function FilterPanel({
   fuelTypes,
   filters,
   onChange,
-  onLocate,
-  locating,
+  hasLocation,
 }) {
   function setField(name, value) {
     onChange({ ...filters, [name]: value });
@@ -32,7 +31,7 @@ export default function FilterPanel({
         <option value="OUT">Нет в наличии</option>
       </select>
       <input
-        placeholder="Адрес"
+        placeholder="Адрес АЗС"
         value={filters.address}
         onChange={(e) => setField("address", e.target.value)}
       />
@@ -40,12 +39,10 @@ export default function FilterPanel({
         type="number"
         min="0"
         placeholder="Радиус, км"
+        disabled={!hasLocation}
         value={filters.radiusKm}
         onChange={(e) => setField("radiusKm", e.target.value)}
       />
-      <button type="button" onClick={onLocate} disabled={locating}>
-        {locating ? "Определяем…" : "Моё местоположение"}
-      </button>
     </form>
   );
 }

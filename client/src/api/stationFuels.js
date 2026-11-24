@@ -1,26 +1,13 @@
-import { API_URL, authHeaders } from "./config.js";
+import { authHeaders } from "./config.js";
+import { jsonBody, request } from "./request.js";
 
-export async function updateStationFuel(id, payload) {
-  const response = await fetch(`${API_URL}/api/v1/station-fuels/${id}`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
-      ...authHeaders(),
-    },
-    body: JSON.stringify(payload),
+export function updateStationFuel(id, payload) {
+  const body = jsonBody(payload);
+  return request(`/station-fuels/${encodeURIComponent(id)}`, {
+    ...body, method: "PATCH", headers: { ...body.headers, ...authHeaders() },
   });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || "Ошибка сохранения");
-  }
-  return data;
 }
 
-export async function fetchFuelEvents(id) {
-  const response = await fetch(`${API_URL}/api/v1/station-fuels/${id}/events`);
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || "Ошибка загрузки событий");
-  }
-  return data;
+export function fetchFuelEvents(id) {
+  return request(`/station-fuels/${encodeURIComponent(id)}/events`);
 }

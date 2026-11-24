@@ -232,3 +232,88 @@ a {
   display: inline-block;
   margin: 0.5rem 0 1rem;
 }
+
+.route-planner {
+  margin: 1rem 0 1.5rem;
+}
+
+.route-inputs {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.route-inputs label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+.route-inputs input {
+  font-weight: 400;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.btn-small {
+  justify-self: start;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.route-map {
+  width: 100%;
+  height: 420px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.location-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.location-form label {
+  display: grid;
+  flex: 1 1 18rem;
+  gap: 0.35rem;
+  font-weight: 700;
+}
+
+.location-form input {
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 400;
+}
+
+.location-form button {
+  align-self: end;
+}
+
+.location-form button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.location-form [role="status"] {
+  flex-basis: 100%;
+}
+
+.station-distance {
+  color: #334155;
+  font-size: 0.9rem;
+}

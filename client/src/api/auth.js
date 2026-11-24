@@ -1,38 +1,14 @@
-import { API_URL, authHeaders } from "./config.js";
+import { authHeaders } from "./config.js";
+import { jsonBody, request } from "./request.js";
 
-export async function register(payload) {
-  const response = await fetch(`${API_URL}/api/v1/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || "Ошибка регистрации");
-  }
-  return data;
+export function register(payload) {
+  return request("/auth/register", { method: "POST", ...jsonBody(payload) });
 }
 
-export async function login(payload) {
-  const response = await fetch(`${API_URL}/api/v1/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || "Ошибка входа");
-  }
-  return data;
+export function login(payload) {
+  return request("/auth/login", { method: "POST", ...jsonBody(payload) });
 }
 
-export async function fetchMe() {
-  const response = await fetch(`${API_URL}/api/v1/auth/me`, {
-    headers: authHeaders(),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || "Ошибка профиля");
-  }
-  return data;
+export function fetchMe(signal) {
+  return request("/auth/me", { headers: authHeaders(), signal });
 }

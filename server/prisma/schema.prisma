@@ -50,6 +50,8 @@ model Station {
   phone     String?
   isActive  Boolean        @default(true)
   fuels     StationFuel[]
+
+  @@index([isActive, name])
 }
 
 model FuelType {
@@ -83,4 +85,6 @@ model FuelEvent {
   newLiters     Float
   comment       String?
   createdAt     DateTime      @default(now())
+
+  @@index([stationFuelId, createdAt(sort: Desc), id(sort: Desc)])
 }

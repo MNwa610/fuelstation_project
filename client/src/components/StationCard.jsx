@@ -15,6 +15,11 @@ export default function StationCard({ station }) {
       </Link>
       <p className="network">{station.network.name}</p>
       <p className="address">{station.address}</p>
+      {station.distance !== undefined && (
+        <p className="station-distance">
+          {station.distance.toLocaleString("ru-RU", { maximumFractionDigits: 1 })} км по прямой
+        </p>
+      )}
       <ul className="fuel-list">
         {station.fuels.map((fuel) => (
           <li key={fuel.id} className="fuel-item">

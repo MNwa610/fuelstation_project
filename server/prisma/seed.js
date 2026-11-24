@@ -51,46 +51,41 @@ function calcStatus(current, capacity) {
   return "AVAILABLE";
 }
 
-async function main() {
-  const existingAdmin = await prisma.user.findUnique({
-    where: { email: "admin@gazprom.ru" },
-  });
-  if (existingAdmin) {
-    console.log("Seed skipped: данные уже есть");
+async function seed(tx) {
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  if (password && !await tx.user.findUnique({ where: { email: "admin@gazprom.ru" } })) {
+    if (password.length < 12 || Buffer.byteLength(password) > 72) {
+      throw new Error("SEED_ADMIN_PASSWORD должен содержать минимум 12 символов и максимум 72 байта");
+    }
+    await tx.user.create({
+      data: {
+        email: "admin@gazprom.ru",
+        passwordHash: await bcrypt.hash(password, 10),
+        fullName: "Администратор",
+        role: "ADMIN",
+      },
+    });
+  }
+
+  if (await tx.station.count()) {
+    console.log("Seed skipped: заправки уже есть");
     return;
   }
 
-  await prisma.fuelEvent.deleteMany();
-  await prisma.stationFuel.deleteMany();
-  await prisma.station.deleteMany();
-  await prisma.fuelType.deleteMany();
-  await prisma.network.deleteMany();
-  await prisma.user.deleteMany();
-
-  const passwordHash = await bcrypt.hash("admin123", 10);
-  await prisma.user.create({
-    data: {
-      email: "admin@gazprom.ru",
-      passwordHash,
-      fullName: "Администратор",
-      role: "ADMIN",
-    },
-  });
-
   const createdNetworks = [];
   for (const n of networks) {
-    createdNetworks.push(await prisma.network.create({ data: n }));
+    createdNetworks.push(await tx.network.create({ data: n }));
   }
 
   const createdFuelTypes = [];
   for (const ft of fuelTypes) {
-    createdFuelTypes.push(await prisma.fuelType.create({ data: ft }));
+    createdFuelTypes.push(await tx.fuelType.upsert({ where: { code: ft.code }, update: {}, create: ft }));
   }
 
   const fuelCodesForStation = ["AI92", "AI95", "DT"];
 
   for (const s of stations) {
-    const station = await prisma.station.create({
+    const station = await tx.station.create({
       data: {
         networkId: createdNetworks[s.networkIndex].id,
         name: s.name,
@@ -111,7 +106,7 @@ async function main() {
       const basePrice =
         code === "AI92" ? 52 : code === "AI95" ? 56 : code === "DT" ? 58 : 55;
 
-      await prisma.stationFuel.create({
+      await tx.stationFuel.create({
         data: {
           stationId: station.id,
           fuelTypeId: fuelType.id,
@@ -124,10 +119,10 @@ async function main() {
     }
   }
 
-  console.log("Seed completed: 5 networks, 10 stations, 5 fuel types, admin user");
+  console.log("Seed completed: 5 networks, 10 stations, 5 fuel types");
 }
 
-main()
+prisma.$transaction(seed, { timeout: 30_000 })
   .catch((e) => {
     console.error(e);
     process.exit(1);

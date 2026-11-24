@@ -13,13 +13,15 @@ export default function AuthProvider({ children }) {
       return;
     }
 
-    fetchMe()
-      .then(setUser)
-      .catch(() => {
-        localStorage.removeItem("token");
-        setUser(null);
+    const controller = new AbortController();
+    const sameSession = () => !controller.signal.aborted && localStorage.getItem("token") === token;
+    fetchMe(controller.signal)
+      .then((profile) => { if (sameSession()) setUser(profile); })
+      .catch((error) => {
+        if (sameSession() && [401, 404].includes(error.status)) localStorage.removeItem("token");
       })
-      .finally(() => setReady(true));
+      .finally(() => { if (!controller.signal.aborted) setReady(true); });
+    return () => controller.abort();
   }, []);
 
   function setSession(token, nextUser) {

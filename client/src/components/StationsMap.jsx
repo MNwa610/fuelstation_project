@@ -2,65 +2,54 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export default function StationsMap({ stations, userPoint }) {
-  const mapRef = useRef(null);
-  const instanceRef = useRef(null);
+  const container = useRef(null);
+  const [map, setMap] = useState(null);
   const navigate = useNavigate();
-  const [apiReady, setApiReady] = useState(Boolean(window.ymaps));
 
   useEffect(() => {
-    if (window.ymaps) {
-      setApiReady(true);
-      return;
+    let active = true;
+    let instance;
+    function initialize() {
+      const maps = window.ymaps;
+      if (!maps) return;
+      clearInterval(timer);
+      maps.ready(() => {
+        if (!active) return;
+        instance = new maps.Map(container.current, { center: [55.75, 37.62], zoom: 10 });
+        setMap(instance);
+      });
     }
-    const timer = setInterval(() => {
-      if (window.ymaps) {
-        setApiReady(true);
-        clearInterval(timer);
-      }
-    }, 200);
-    return () => clearInterval(timer);
+    const timer = setInterval(initialize, 200);
+    initialize();
+    return () => {
+      active = false;
+      clearInterval(timer);
+      instance?.destroy();
+    };
   }, []);
 
   useEffect(() => {
-    if (!apiReady || !mapRef.current) {
-      return;
+    if (!map) return;
+    const maps = window.ymaps;
+    const markers = new maps.GeoObjectCollection();
+    for (const station of stations) {
+      const mark = new maps.Placemark([station.lat, station.lng],
+        { hintContent: station.name }, { preset: "islands#blueIcon" });
+      mark.events.add("click", () => navigate(`/stations/${station.id}`));
+      markers.add(mark);
     }
+    map.geoObjects.removeAll();
+    map.geoObjects.add(markers);
+    if (userPoint) {
+      map.geoObjects.add(new maps.Placemark([userPoint.lat, userPoint.lng],
+        { hintContent: "Ваше местоположение" }, { preset: "islands#redCircleDotIcon" }));
+    }
+    if (stations.length === 1) {
+      map.setCenter([stations[0].lat, stations[0].lng], 13);
+    } else if (stations.length > 1) {
+      map.setBounds(markers.getBounds(), { checkZoomRange: true, zoomMargin: 36 });
+    }
+  }, [map, navigate, stations, userPoint]);
 
-    window.ymaps.ready(() => {
-      if (!instanceRef.current) {
-        instanceRef.current = new window.ymaps.Map(mapRef.current, {
-          center: [55.75, 37.62],
-          zoom: 10,
-        });
-      }
-
-      const map = instanceRef.current;
-      map.geoObjects.removeAll();
-
-      stations.forEach((station) => {
-        const mark = new window.ymaps.Placemark(
-          [station.lat, station.lng],
-          { balloonContent: station.name }
-        );
-        mark.events.add("click", () => navigate(`/stations/${station.id}`));
-        map.geoObjects.add(mark);
-      });
-
-      if (userPoint) {
-        map.geoObjects.add(
-          new window.ymaps.Placemark(
-            [userPoint.lat, userPoint.lng],
-            { balloonContent: "Вы здесь" },
-            { preset: "islands#blueCircleDotIcon" }
-          )
-        );
-      }
-    });
-  }, [apiReady, stations, userPoint, navigate]);
-
-  if (!apiReady) {
-    return <p className="hint">Загрузка карты…</p>;
-  }
-
-  return <div ref={mapRef} className="map" />;
+  return <div ref={container} className="map" aria-label="Карта заправок" />;
 }

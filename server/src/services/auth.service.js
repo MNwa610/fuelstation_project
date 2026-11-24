@@ -27,8 +27,8 @@ function signToken(user) {
 }
 
 export async function register({ email, password, fullName }) {
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
+  const existing = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } });
+  if (existing || email === "admin@gazprom.ru") {
     throw new HttpError(409, "Email уже зарегистрирован");
   }
 
@@ -40,13 +40,16 @@ export async function register({ email, password, fullName }) {
       fullName,
       role: "USER",
     },
+  }).catch((error) => {
+    if (error.code === "P2002") throw new HttpError(409, "Email уже зарегистрирован");
+    throw error;
   });
 
   return toPublicUser(user);
 }
 
 export async function login({ email, password }) {
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await prisma.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } } });
   if (!user) {
     throw new HttpError(401, "Неверный email или пароль");
   }

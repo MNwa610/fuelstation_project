@@ -16,7 +16,7 @@ export async function updateStationFuel(req, res, next) {
 export async function getEvents(req, res, next) {
   try {
     const events = await stationFuelService.getEvents(req.params.id);
-    res.json(events);
+    res.json(events.map(({ comment, ...event }) => event));
   } catch (err) {
     next(err);
   }

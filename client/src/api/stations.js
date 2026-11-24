@@ -1,18 +1,9 @@
-import { API_URL } from "./config.js";
+import { request } from "./request.js";
 
-export async function fetchStations() {
-  const response = await fetch(`${API_URL}/api/v1/stations`);
-  if (!response.ok) {
-    throw new Error(`Ошибка загрузки: ${response.status}`);
-  }
-  return response.json();
+export function fetchStations(signal) {
+  return request("/stations", { signal, cache: "no-cache" });
 }
 
-export async function fetchStation(id) {
-  const response = await fetch(`${API_URL}/api/v1/stations/${id}`);
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data.error || "Заправка не найдена");
-  }
-  return data;
+export function fetchStation(id, signal) {
+  return request(`/stations/${encodeURIComponent(id)}`, { signal });
 }

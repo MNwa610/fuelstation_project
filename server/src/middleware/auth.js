@@ -11,7 +11,8 @@ export function authMiddleware(req, _res, next) {
   const token = header.slice(7);
 
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+    if (!payload.userId || !["USER", "ADMIN"].includes(payload.role)) throw new Error("Invalid claims");
     req.user = {
       id: payload.userId,
       role: payload.role,

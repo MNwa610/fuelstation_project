@@ -16,7 +16,7 @@
 | **USER** | Регистрация, вход, просмотр списка, карты и карточки АЗС |
 | **ADMIN** | Всё то же + PATCH остатков/цен и запуск симуляции |
 
-Учётная запись из seed: `admin@gazprom.ru` / `admin123`.
+При первой инициализации задайте `SEED_ADMIN_PASSWORD` (от 12 символов и до 72 байт). Seed создаст администратора `admin@gazprom.ru`. При повторном запуске пароль и данные сохраняются.
 
 ## Структура папок (слои backend)
 
@@ -39,6 +39,7 @@ client/src/
 Скопируйте `.env.example` в `.env`, задайте пароль БД, `JWT_SECRET` и ключ Яндекс.Карт (переменная `VITE_YANDEX_MAPS_KEY`, сам ключ в git не кладём). Docker-сборка клиента ходит в API через Nginx (`/api` → `server:3000`), поэтому в образ не прошивается `localhost:3000`.
 
 ```bash
+sh scripts/prepare-routing.sh
 docker compose up -d --build
 ```
 
@@ -52,7 +53,7 @@ docker compose up -d --build
 Нужен PostgreSQL (можно только сервис `db` из compose). В `server/.env` укажите `DATABASE_URL` и `JWT_SECRET`. В корневом `.env` — `VITE_API_URL` и `VITE_YANDEX_MAPS_KEY`.
 
 ```bash
-cd server && npm install && npx prisma migrate dev && npx prisma db seed && npm run dev
+cd server && npm install && npx prisma migrate dev && node --env-file=.env prisma/seed.js && npm run dev
 ```
 
 ```bash
@@ -143,3 +144,19 @@ erDiagram
 - Несколько городов и сети с логотипами
 - История цен на графике
 - Восстановление пароля и refresh-токены
+
+
+### Маршрут и подсказки
+
+В локальном режиме HTTP-ключи `YANDEX_GEOCODER_KEY` и `YANDEX_SUGGEST_KEY` задаются в `server/.env`. Docker Compose берёт их из корневого
+`.env`. Ключ отображения карты `VITE_YANDEX_MAPS_KEY` задаётся в корневом `.env`.
+По умолчанию клиент использует тот же origin. В Vite действует прокси на порт 3000,
+в Docker проксирование выполняет Nginx. Для отдельного origin задайте
+`VITE_API_URL` у клиента и `CORS_ORIGINS` (список через запятую) у сервера.
+
+Через 600 мс после изменения поля клиент геокодирует введённый адрес и запрашивает
+автомобильный маршрут. Локальный OSRM рассчитывает его по данным OpenStreetMap для
+Москвы и ближайшего Подмосковья. Расчёт времени основан на дорожном графе.
+При первом запуске скрипт загружает дорожные данные в `.routing-data` и
+готовит граф. Для разработки с Vite и локальным Node запустите контейнер
+`docker compose up -d routing`. Express использует `OSRM_URL` или порт 5000.
