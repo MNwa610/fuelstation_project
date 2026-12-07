@@ -1,0 +1,15 @@
+{$SITE_ADDRESS} {
+  encode zstd gzip
+  header X-Content-Type-Options nosniff
+  header Referrer-Policy strict-origin-when-cross-origin
+  handle /metrics {
+    respond 404
+  }
+  @api path /api/* /health /ready
+  handle @api {
+    reverse_proxy server:3000
+  }
+  handle {
+    reverse_proxy client:80
+  }
+}

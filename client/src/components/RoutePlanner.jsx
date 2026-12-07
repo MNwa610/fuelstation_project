@@ -52,6 +52,7 @@ export default function RoutePlanner({ station }) {
         <AddressField id="route-to" label="Куда" value={to} onChange={setTo} />
         <button type="button" className="btn-small" onClick={locateMe}>Моё местоположение</button>
       </div>
+      <p className="hint">Автомобильные маршруты доступны по Москве и ближайшему Подмосковью.</p>
       <RouteMap station={station} route={route} />
       {route && (
         <p>

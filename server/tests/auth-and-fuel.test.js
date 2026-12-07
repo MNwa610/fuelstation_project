@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeAll } from "@jest/globals";
+import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import request from "supertest";
+import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/lib/prisma.js";
 import app from "../src/app.js";
@@ -8,7 +9,13 @@ if (!process.env.JWT_SECRET) {
   process.env.JWT_SECRET = "test-secret-for-jest";
 }
 
+afterAll(() => prisma.$disconnect());
+
 async function ensureFixture() {
+  const database = new URL(process.env.DATABASE_URL);
+  if (!database.pathname.endsWith("_test")) {
+    throw new Error("Интеграционные тесты требуют отдельную БД с именем *_test");
+  }
   const passwordHash = await bcrypt.hash("admin123", 10);
   await prisma.user.upsert({
     where: { email: "admin@gazprom.ru" },
@@ -169,9 +176,43 @@ describe("auth and station fuel", () => {
     expect(events.body[0].comment).toBeUndefined();
   });
 
-  it("отклоняет недопустимые координаты до обращения к Яндексу", async () => {
+  it("отклоняет недопустимые координаты до обращения к OSRM", async () => {
     const res = await request(app).post("/api/v1/maps/route").send({ from: [91, 37], to: [55, 37] });
     expect(res.status).toBe(400);
+  });
+
+  it("принимает отзыв и показывает его только администратору", async () => {
+    const message = `Проверка формы ${randomUUID()}`;
+    const created = await request(app).post("/api/v1/feedback")
+      .send({ category: "routing", rating: 4, message });
+    expect(created.status).toBe(201);
+    expect((await request(app).get("/api/v1/insights")).status).toBe(401);
+
+    const email = `reader${randomUUID()}@test.ru`;
+    await request(app).post("/api/v1/auth/register")
+      .send({ email, password: "123456", fullName: "Пользователь" });
+    const reader = await request(app).post("/api/v1/auth/login").send({ email, password: "123456" });
+    expect((await request(app).get("/api/v1/insights")
+      .set("Authorization", `Bearer ${reader.body.token}`)).status).toBe(403);
+
+    const login = await request(app).post("/api/v1/auth/login")
+      .send({ email: "admin@gazprom.ru", password: "admin123" });
+    const summary = await request(app).get("/api/v1/insights")
+      .set("Authorization", `Bearer ${login.body.token}`);
+    expect(summary.status).toBe(200);
+    expect(summary.body.feedback.some((item) => item.message === message)).toBe(true);
+  });
+
+  it("отклоняет IP, адрес и лишние поля аналитики", async () => {
+    const payload = { session: randomUUID(), event: "view", page: "catalog", device: "desktop" };
+    expect((await request(app).post("/api/v1/activity").send({ ...payload, address: "Тест" })).status).toBe(400);
+    expect((await request(app).post("/api/v1/activity").send(payload)).status).toBe(201);
+  });
+
+  it("проверяет доступ к БД и публикует метрики", async () => {
+    expect((await request(app).get("/ready")).status).toBe(200);
+    const metrics = await request(app).get("/metrics");
+    expect(metrics.text).toContain('fuelstation_database_probe_seconds_count{result="ok"}');
   });
 
 });

@@ -1,3 +1,4 @@
+import { track } from "../api/insights.js";
 import { useEffect, useRef, useState } from "react";
 import { fetchRoute, geocode } from "../api/maps.js";
 
@@ -24,9 +25,13 @@ export default function useRoute(fromText, fromCoords, toText, station) {
         ]);
         const nextRoute = await fetchRoute(start, end, signal);
         if (nextRoute.points.length < 2) throw new Error("Нет линии маршрута");
-        if (id === requestId.current) setRoute(nextRoute);
+        if (id === requestId.current) {
+          setRoute(nextRoute);
+          track("route_ready", "station");
+        }
       } catch (failure) {
         if (id === requestId.current) {
+          track("route_failed", "station");
           setError([502, 503].includes(failure.status)
             ? "Сервис маршрутов временно недоступен."
             : failure.status === 422 ? failure.message : "Не удалось построить маршрут. Проверьте адреса.");

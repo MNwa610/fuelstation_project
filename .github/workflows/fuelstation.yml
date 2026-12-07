@@ -1,0 +1,97 @@
+name: FuelStation CI and CD
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: fuelstation_test
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres -d fuelstation_test" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:ci-only@127.0.0.1:5432/fuelstation_test
+      JWT_SECRET: test-only-not-used-in-production
+      VITE_YANDEX_MAPS_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+      - run: npm ci --prefix server && npm ci --prefix client
+      - working-directory: server
+        run: npx prisma generate && npx prisma migrate deploy && npm test -- --runInBand
+      - run: npm run build --prefix client
+      - run: git diff --check && find server/src -name '*.js' -exec node --check {} \;
+      - name: Functional smoke and load
+        run: |
+          set -o pipefail
+          (cd server && npm start) > server-ci.log 2>&1 &
+          npm run dev --prefix client -- --host 127.0.0.1 > client-ci.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://127.0.0.1:5173/ready
+          node scripts/smoke.mjs
+          node scripts/load-test.mjs | tee load-ci.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks
+          path: |
+            *-ci.log
+            load-ci.json
+      - name: Archive tested source
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: git archive --format=tar.gz --output=fuelstation.tar.gz HEAD
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: release
+          path: fuelstation.tar.gz
+
+  deliver:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    needs: checks
+    runs-on: ubuntu-latest
+    concurrency:
+      group: fuelstation-staging
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - run: sh scripts/deliver.sh
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+
+  production:
+    needs: deliver
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: fuelstation-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - run: sh scripts/deliver.sh
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}

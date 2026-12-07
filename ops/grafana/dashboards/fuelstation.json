@@ -1,0 +1,237 @@
+{
+  "uid": "fuelstation",
+  "title": "FuelStation",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Доступность API",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fuelstation-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "up{job=\"fuelstation\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fuelstation-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Запросы в секунду",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fuelstation-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by(endpoint) (rate(fuelstation_http_seconds_count[2m]))",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fuelstation-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Задержка API p95, с",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fuelstation-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95,sum by(le) (rate(fuelstation_http_seconds_bucket[2m])))",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fuelstation-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Ошибки API 5xx в секунду",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fuelstation-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(fuelstation_http_seconds_count{status=~\"5..\"}[2m]))",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fuelstation-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Память процесса, МБ",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fuelstation-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "process_resident_memory_bytes / 1048576",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fuelstation-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "CPU процесса, % ядра",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fuelstation-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "100 * rate(process_cpu_seconds_total[2m])",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fuelstation-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Задержка PostgreSQL p95, с",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fuelstation-prom"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95,sum by(le) (rate(fuelstation_database_probe_seconds_bucket[2m])))",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fuelstation-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Активные оповещения",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fuelstation-prom"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "ALERTS{alertstate=\"firing\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fuelstation-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "logs",
+      "title": "Журнал API",
+      "datasource": {
+        "type": "loki",
+        "uid": "fuelstation-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "{source=\"docker\",event=~\"http_request|request_error\"}",
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "fuelstation-loki"
+          }
+        }
+      ]
+    }
+  ]
+}

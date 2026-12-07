@@ -1,0 +1,25 @@
+groups:
+  - name: availability
+    rules:
+      - alert: FuelStationDown
+        expr: up{job="fuelstation"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: FuelStation is unreachable
+      - alert: FuelStationHighErrorRatio
+        expr: |
+          sum(rate(fuelstation_http_seconds_count{status=~"5.."}[5m]))
+          / clamp_min(sum(rate(fuelstation_http_seconds_count[5m])), 0.01) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: More than five percent of recent API requests failed
+      - alert: FuelStationDatabaseUnavailable
+        expr: sum(increase(fuelstation_database_probe_seconds_count{result="error"}[2m])) > 2
+        labels:
+          severity: critical
+        annotations:
+          summary: PostgreSQL readiness queries are failing

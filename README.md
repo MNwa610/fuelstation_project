@@ -60,7 +60,7 @@ cd server && npm install && npx prisma migrate dev && node --env-file=.env prism
 cd client && npm install && npm run dev
 ```
 
-Тесты (из `server`, БД должна быть доступна):
+Тесты (из `server`, задайте DATABASE_URL отдельной базы с суффиксом `_test` и примените к ней миграции):
 
 ```bash
 cd server && npm test
@@ -160,3 +160,14 @@ erDiagram
 При первом запуске скрипт загружает дорожные данные в `.routing-data` и
 готовит граф. Для разработки с Vite и локальным Node запустите контейнер
 `docker compose up -d routing`. Express использует `OSRM_URL` или порт 5000.
+
+## Практические занятия №25–32
+
+- `npm test --prefix server -- --runInBand` запускает тесты на отдельной
+  PostgreSQL с именем, оканчивающимся на `_test`. Сначала примените миграции.
+- `SMOKE_ROUTING=1 node scripts/smoke.mjs` проверяет работающий сайт,
+  PostgreSQL и OSRM. `node scripts/load-test.mjs` прогоняет 500 запросов
+  к локальному стенду. Настройки: LOAD_URL, LOAD_REQUESTS, LOAD_CONCURRENCY.
+- [Развёртывание и CI/CD](docs/deploy.md) и [мониторинг](docs/observability.md).
+- Посетитель может оставить отзыв без аккаунта и отдельно разрешить
+  аналитику. Администратор видит результаты на странице `/admin/insights`.

@@ -1,3 +1,6 @@
+import ActivityTracker from "./components/ActivityTracker.jsx";
+import FeedbackPage from "./pages/FeedbackPage.jsx";
+import InsightsPage from "./pages/InsightsPage.jsx";
 import { Navigate, Route, Routes } from "react-router-dom";
 import AuthProvider from "./components/AuthProvider.jsx";
 import Header from "./components/Header.jsx";
@@ -15,6 +18,8 @@ function App() {
       <Routes>
         <Route path="/stations" element={<StationsPage />} />
         <Route path="/stations/:id" element={<StationDetailPage />} />
+        <Route path="/feedback" element={<FeedbackPage />} />
+        <Route path="/admin/insights" element={<AdminRoute><InsightsPage /></AdminRoute>} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route
@@ -27,6 +32,7 @@ function App() {
         />
         <Route path="/" element={<Navigate to="/stations" replace />} />
       </Routes>
+      <ActivityTracker />
     </AuthProvider>
   );
 }

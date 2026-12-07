@@ -11,6 +11,8 @@ export default function Header() {
       </Link>
       <nav className="nav">
         <NavLink to="/stations">Заправки</NavLink>
+        <NavLink to="/feedback">Обратная связь</NavLink>
+        {user?.role === "ADMIN" && <NavLink to="/admin/insights">Аналитика</NavLink>}
         {user?.role === "ADMIN" && <NavLink to="/admin">Админка</NavLink>}
         {user ? (
           <button type="button" className="link-btn" onClick={logout}>

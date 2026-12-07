@@ -88,3 +88,25 @@ model FuelEvent {
 
   @@index([stationFuelId, createdAt(sort: Desc), id(sort: Desc)])
 }
+
+model ActivityEvent {
+  id        String   @id @default(uuid())
+  session   String
+  event     String
+  page      String
+  device    String
+  seconds   Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  category  String
+  rating    Int
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
